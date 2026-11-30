@@ -1382,6 +1382,22 @@ function renderOrdersPrint(list){
     p.append(rpFoot(n+' 수주목표')); out.push(p)}
   return out}
 // ---- 대표 보고서 (A4 세로 · 전사 요약 1장 + 팀별)
+// 대표 보고서 → PPT: 각 장을 그림으로 떠서 A4 가로 슬라이드에 한 장씩
+const loadJS=src=>new Promise((ok,ng)=>{if(document.querySelector('script[src="'+src+'"]'))return ok();const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=()=>ng(new Error('불러오기 실패'));document.head.append(t)});
+async function reportPPT(btn){const lab=btn.textContent;btn.disabled=true;
+  try{btn.textContent='준비 중…';
+    await loadJS('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    await loadJS('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js');
+    await document.fonts.ready;
+    const pages=[...document.querySelectorAll('.rp.land.bh')];
+    const ppt=new PptxGenJS();ppt.defineLayout({name:'A4L',width:11.69,height:8.27});ppt.layout='A4L';ppt.title='2027 사업계획 대표 보고';
+    for(let i=0;i<pages.length;i++){btn.textContent='PPT 만드는 중 '+(i+1)+'/'+pages.length;
+      const c=await html2canvas(pages[i],{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
+      ppt.addSlide().addImage({data:c.toDataURL('image/png'),x:0,y:0,w:11.69,h:8.27})}
+    const d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+    await ppt.writeFile({fileName:'2027사업계획_대표보고_'+ds+'.pptx'})}
+  catch(e){alert('PPT 만들기 실패: '+e.message)}
+  btn.textContent=lab;btn.disabled=false}
 function renderReport(){
   // 예전 사업계획서(2021~2026) 순서·모양: 표지 → 목차 → 2026 리뷰(목표달성 현황) → 2027 영업목표(전사 · PM별) → 2027 사업계획(소장 배치)
   const list=teamList(); const A=list.map(([id,n,d])=>[id,n,d,aggTeam(d)]);
@@ -1393,7 +1409,7 @@ function renderReport(){
   const TT={};for(const k of ['ord26','ord26t','target','sales26','sales26t','cost26','cost26t','G','K','wait','unassigned','orderNoPM','_neg'])TT[k]=A.reduce((a,x)=>a+(num(x[3][k])||0),0);
   const today=new Date(); const dstr=today.getFullYear()+'년 '+(today.getMonth()+1)+'월 '+today.getDate()+'일('+'일월화수목금토'[today.getDay()]+')';
   const out=[];
-  out.push(el('div',{class:'rbar wide noprint'},el('span',null,'A4 가로 · 예전 사업계획서 양식'),el('button',{class:'btn primary',onclick:()=>window.print()},'인쇄 / PDF 저장')));
+  out.push(el('div',{class:'rbar wide noprint'},el('span',null,'A4 가로 · 예전 사업계획서 양식'),el('button',{class:'btn',onclick:e=>reportPPT(e.currentTarget)},'PPT 내려받기'),el('button',{class:'btn primary',onclick:()=>window.print()},'인쇄 / PDF 저장')));
   let pg=0;
   const slide=(title)=>{const p=el('div',{class:'rp land bh'});p.append(el('div',{class:'bh-h'},el('h1',null,title),el('img',{src:'img/logo.png',alt:''})));return p};
   const done=(p)=>{pg++;const kids=[...p.children].slice(1);if(kids.length&&!p.classList.contains('div'))p.append(el('div',{class:'bh-body'},...kids));p.append(el('div',{class:'bh-f'},el('span',null,String(pg))));out.push(p)};
