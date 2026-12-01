@@ -329,6 +329,17 @@ td.link:hover{background:var(--accent-soft)}
 .bh .bh-ring .ln.neg{color:#E60013}
 .bh .bh-ring .sep{width:90px;border-top:1px dashed #7F7F7F}
 .bh .bh-rings{display:flex;justify-content:space-around}
+.bh .bh-rings.sm .rc{width:150px;height:150px}.bh .bh-rings.sm .rc svg{width:150px;height:150px}
+.bh .bh-rings.sm .rl{font-size:16px}.bh .bh-rings.sm .rd{margin:6px 0 8px;width:100px}.bh .bh-rings.sm .ln{font-size:15px}
+.bh .bh-t.bh-sum{border-spacing:0;margin:18px 0 0;width:100%}
+.bh .bh-t.bh-sum th{height:26px;font-size:13px}.bh .bh-t.bh-sum td{height:30px;font-size:13.5px;background:#fff;border-top-width:0}
+.bh .bh-t.bh-sum thead tr:last-child th{border-top-width:0}
+.bh .bh-t.bh-sum thead tr:last-child th:nth-child(3n+1){border-left-width:1px}
+.bh .bh-t.bh-sum td.n{text-align:right;padding-right:12px}.bh .bh-t.bh-sum td.b{font-weight:700;color:#002060}.bh .bh-t.bh-sum td.c{text-align:center}
+.bh .bh-t.bh-sum th.gap,.bh .bh-t.bh-sum td.gap{width:8px;background:transparent;border:0}
+.bh .bh-t.bh-sum tr.tot td{background:#002060;color:#fff;font-weight:700}.bh .bh-t.bh-sum tr.tot td.gap{background:transparent}
+.bh .bh-t.bh-sum td.red{color:#E60013}.bh .bh-t.bh-sum tr.tot td.b{color:#fff}
+.bh .bh-unit{text-align:right;font-size:11px;color:#595959;margin-top:6px}
 .bh .bh-cmp{display:flex;justify-content:space-around;margin-top:22px;font-size:14px;color:#404040}
 .bh table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed}
 .bh .bh-t{border-collapse:separate;border-spacing:0 9px;margin-top:-9px}
@@ -1398,6 +1409,64 @@ async function reportPPT(btn){const lab=btn.textContent;btn.disabled=true;
     await ppt.writeFile({fileName:'2027사업계획_대표보고_'+ds+'.pptx'})}
   catch(e){alert('PPT 만들기 실패: '+e.message)}
   btn.textContent=lab;btn.disabled=false}
+// 대표 보고서 → 수정 가능한 PPT: 표는 PPT 표, 글자는 글상자, 공정표·막대는 도형으로 다시 그림 (도넛만 그림)
+async function reportPPTEdit(btn){const lab=btn.textContent;btn.disabled=true;
+  try{btn.textContent='준비 중…';
+    await loadJS('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js');
+    await document.fonts.ready;
+    const FONT='맑은 고딕',PT=.75;
+    const pages=[...document.querySelectorAll('.rp.land.bh')];
+    const ppt=new PptxGenJS();ppt.defineLayout({name:'A4L',width:11.69,height:8.27});ppt.layout='A4L';ppt.title='2027 사업계획 대표 보고';
+    const hex=c=>{const m=String(c||'').match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);if(!m){if(!/^#/.test(c||''))return null;let h=c.slice(1);if(h.length===3)h=h.replace(/./g,x=>x+x);return h.slice(0,6).toUpperCase()}if(m[4]!==undefined&&+m[4]<.05)return null;return [m[1],m[2],m[3]].map(v=>(+v|0).toString(16).padStart(2,'0')).join('').toUpperCase()};
+    const svgToPng=async svg=>{const r=svg.getBoundingClientRect(),k=3;const c=svg.cloneNode(true);c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('width',r.width);c.setAttribute('height',r.height);
+      c.querySelectorAll('text').forEach(t=>{t.setAttribute('font-family','Malgun Gothic, sans-serif')});
+      const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c));
+      const im=new Image();await new Promise((ok,ng)=>{im.onload=ok;im.onerror=ng;im.src=url});
+      const cv=document.createElement('canvas');cv.width=r.width*k;cv.height=r.height*k;const g=cv.getContext('2d');g.scale(k,k);g.drawImage(im,0,0,r.width,r.height);return cv.toDataURL('image/png')};
+    const imgPng=img=>{const cv=document.createElement('canvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;cv.getContext('2d').drawImage(img,0,0);return cv.toDataURL('image/png')};
+    for(let pi=0;pi<pages.length;pi++){btn.textContent='PPT 만드는 중 '+(pi+1)+'/'+pages.length;
+      const page=pages[pi],P=page.getBoundingClientRect(),sl=ppt.addSlide();
+      const box=r=>({x:(r.left-P.left)/96,y:(r.top-P.top)/96,w:r.width/96,h:r.height/96});
+      const inlineOnly=e=>[...e.querySelectorAll('*')].every(c=>{const d=getComputedStyle(c).display;return (d==='inline'||c.tagName==='BR')&&!/^(svg|table|img)$/i.test(c.tagName)});
+      const runs=(e,base)=>{const out=[];const walk=n=>{if(n.nodeType===3){const t=n.textContent.replace(/\s+/g,' ');if(!t.trim()&&!out.length)return;const cs=getComputedStyle(n.parentElement);out.push({text:t,options:{color:hex(cs.color)||'000000',bold:+cs.fontWeight>=600,fontSize:Math.round(parseFloat(cs.fontSize)*PT*2)/2,fontFace:FONT}})}else if(n.tagName==='BR')out.push({text:'',options:{breakLine:true}});else if(n.nodeType===1&&getComputedStyle(n).display!=='none')n.childNodes.forEach(walk)};walk(e);
+        if(out.length){out[0].text=out[0].text.replace(/^\s+/,'');out[out.length-1].text=out[out.length-1].text.replace(/\s+$/,'')}return out.filter(r=>r.text!==''||r.options.breakLine)};
+      const borders=(e,cs)=>{const r=e.getBoundingClientRect();for(const [s,x1,y1,x2,y2] of [['Top',r.left,r.top,r.right,r.top],['Bottom',r.left,r.bottom,r.right,r.bottom],['Left',r.left,r.top,r.left,r.bottom],['Right',r.right,r.top,r.right,r.bottom]]){
+          const w=parseFloat(cs['border'+s+'Width']),st=cs['border'+s+'Style'],c=hex(cs['border'+s+'Color']);if(!w||st==='none'||!c)continue;
+          sl.addShape(ppt.ShapeType.line,{x:(x1-P.left)/96,y:(y1-P.top)/96,w:(x2-x1)/96,h:(y2-y1)/96,line:{color:c,width:w*PT,dashType:st==='dashed'?'dash':'solid'}})}};
+      const table=t=>{const rows=[...t.rows].filter(r=>getComputedStyle(r).display!=='none');if(!rows.length)return;
+        const xs=[];rows.forEach(r=>[...r.cells].forEach(c=>{const b=c.getBoundingClientRect();xs.push(b.left,b.right)}));xs.sort((a,b)=>a-b);const E=[];for(const x of xs)if(!E.length||x-E[E.length-1]>1.5)E.push(x);
+        const ci=x=>{let i=0,d=1e9;E.forEach((e,j)=>{if(Math.abs(e-x)<d){d=Math.abs(e-x);i=j}});return i};
+        const data=rows.map(r=>[...r.cells].map(c=>{const cs=getComputedStyle(c),b=c.getBoundingClientRect();const bd=s=>{const w=parseFloat(cs['border'+s+'Width']),st=cs['border'+s+'Style'];return (!w||st==='none')?{type:'none'}:{type:st==='dashed'?'dash':'solid',pt:w*PT,color:hex(cs['border'+s+'Color'])||'000000'}};
+          const o={fill:hex(cs.backgroundColor)?{color:hex(cs.backgroundColor)}:undefined,align:/center/.test(cs.textAlign)?'center':/right|end/.test(cs.textAlign)?'right':'left',valign:'middle',fontFace:FONT,fontSize:Math.round(parseFloat(cs.fontSize)*PT*2)/2,color:hex(cs.color)||'000000',bold:+cs.fontWeight>=600,
+            margin:[parseFloat(cs.paddingTop)/96,parseFloat(cs.paddingRight)/96,parseFloat(cs.paddingBottom)/96,parseFloat(cs.paddingLeft)/96],border:[bd('Top'),bd('Right'),bd('Bottom'),bd('Left')]};
+          const cs2=ci(b.right)-ci(b.left);if(cs2>1)o.colspan=cs2;if(c.rowSpan>1)o.rowspan=c.rowSpan;const tx=runs(c);return {text:tx.length?tx:'',options:o}}));
+        const T=t.getBoundingClientRect(),bb=box(T);
+        sl.addTable(data,{x:bb.x,y:bb.y,w:bb.w,colW:E.slice(1).map((e,i)=>(e-E[i])/96),rowH:rows.map(r=>r.getBoundingClientRect().height/96),autoPage:false})};
+      const svgNative=async s=>{if(s.querySelector('circle,path,polyline,polygon,ellipse')){const r=box(s.getBoundingClientRect());sl.addImage({data:await svgToPng(s),...r});return}
+        for(const n of s.querySelectorAll('rect,line,text')){const b=n.getBoundingClientRect();if(!b.width&&!b.height)continue;const r=box(b);const A=k=>n.getAttribute(k);
+          if(n.tagName==='rect'){const f=A('fill'),st=A('stroke');sl.addShape(+A('rx')>0?ppt.ShapeType.roundRect:ppt.ShapeType.rect,{...r,fill:f&&f!=='none'?{color:hex(f)}:{type:'none'},line:st&&st!=='none'?{color:hex(st),width:(+A('stroke-width')||1)*PT,dashType:A('stroke-dasharray')?'dash':'solid'}:{type:'none'},rectRadius:+A('rx')>0?.03:undefined})}
+          else if(n.tagName==='line'){sl.addShape(ppt.ShapeType.line,{x:r.x,y:r.y,w:r.w,h:r.h,line:{color:hex(A('stroke'))||'000000',width:(+A('stroke-width')||1)*PT,dashType:A('stroke-dasharray')?'dash':'solid'}})}
+          else{const k=s.getBoundingClientRect().width/((s.viewBox&&s.viewBox.baseVal&&s.viewBox.baseVal.width)||s.getBoundingClientRect().width);const fs=(+A('font-size')||parseFloat(getComputedStyle(n).fontSize))*k*PT;const an=A('text-anchor')||'start';
+            const ext=r.w*.3+.1;const x=an==='middle'?r.x-ext/2:an==='end'?r.x-ext:r.x;
+            sl.addText(n.textContent,{x,y:r.y-.02,w:r.w+ext,h:r.h+.04,fontFace:FONT,fontSize:Math.round(fs*2)/2,color:hex(A('fill'))||'000000',bold:+(A('font-weight')||400)>=600,align:an==='middle'?'center':an==='end'?'right':'left',valign:'middle',margin:0,wrap:false})}}};
+      const visit=async e=>{const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden')return;
+        if(e.tagName.toLowerCase()==='svg')return svgNative(e);
+        if(e.tagName==='IMG'){if(e.complete&&e.naturalWidth)sl.addImage({data:imgPng(e),...box(e.getBoundingClientRect())});return}
+        if(e.tagName==='TABLE')return table(e);
+        const bg=hex(cs.backgroundColor);if(bg&&e!==page)sl.addShape(ppt.ShapeType.rect,{...box(e.getBoundingClientRect()),fill:{color:bg},line:{type:'none'}});
+        borders(e,cs);
+        if(e.textContent.trim()&&inlineOnly(e)){const tx=runs(e);if(tx.length){const rg=document.createRange();rg.selectNodeContents(e);const tr=rg.getBoundingClientRect(),er=e.getBoundingClientRect();
+            const pl=parseFloat(cs.paddingLeft)+parseFloat(cs.borderLeftWidth||0),pr=parseFloat(cs.paddingRight)+parseFloat(cs.borderRightWidth||0);
+            let x=er.left+pl,w=er.width-pl-pr;const al=/center/.test(cs.textAlign)?'center':/right|end/.test(cs.textAlign)?'right':'left';
+            if(cs.display.includes('inline')){x=tr.left;w=tr.width}
+            const lines=Math.max(1,Math.round(tr.height/(parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.3)));
+            sl.addText(tx,{x:(x-P.left)/96-.03,y:(tr.top-P.top)/96,w:w/96+.06+(lines===1?.25:0)*(al==='left'?1:0),h:tr.height/96,align:al,valign:'middle',margin:0,wrap:lines>1,lineSpacing:lines>1?(parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.3)*PT:undefined,fit:'none'})}return}
+        for(const c of e.children)await visit(c)};
+      await visit(page)}
+    const d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+    await ppt.writeFile({fileName:'2027사업계획_대표보고_수정용_'+ds+'.pptx'})}
+  catch(e){alert('PPT 만들기 실패: '+e.message);console.error(e)}
+  btn.textContent=lab;btn.disabled=false}
 function renderReport(){
   // 예전 사업계획서(2021~2026) 순서·모양: 표지 → 목차 → 2026 리뷰(목표달성 현황) → 2027 영업목표(전사 · PM별) → 2027 사업계획(소장 배치)
   const list=teamList(); const A=list.map(([id,n,d])=>[id,n,d,aggTeam(d)]);
@@ -1409,7 +1478,7 @@ function renderReport(){
   const TT={};for(const k of ['ord26','ord26t','target','sales26','sales26t','cost26','cost26t','G','K','wait','unassigned','orderNoPM','_neg'])TT[k]=A.reduce((a,x)=>a+(num(x[3][k])||0),0);
   const today=new Date(); const dstr=today.getFullYear()+'년 '+(today.getMonth()+1)+'월 '+today.getDate()+'일('+'일월화수목금토'[today.getDay()]+')';
   const out=[];
-  out.push(el('div',{class:'rbar wide noprint'},el('span',null,'A4 가로 · 예전 사업계획서 양식'),el('button',{class:'btn',onclick:e=>reportPPT(e.currentTarget)},'PPT 내려받기'),el('button',{class:'btn primary',onclick:()=>window.print()},'인쇄 / PDF 저장')));
+  out.push(el('div',{class:'rbar wide noprint'},el('span',null,'A4 가로 · 예전 사업계획서 양식'),el('button',{class:'btn',onclick:e=>reportPPTEdit(e.currentTarget)},'PPT 내려받기 (수정용)'),el('button',{class:'btn',onclick:e=>reportPPT(e.currentTarget)},'PPT (그림)'),el('button',{class:'btn primary',onclick:()=>window.print()},'인쇄 / PDF 저장')));
   let pg=0;
   const slide=(title)=>{const p=el('div',{class:'rp land bh'});p.append(el('div',{class:'bh-h'},el('h1',null,title),el('img',{src:'img/logo.png',alt:''})));return p};
   const done=(p)=>{pg++;const kids=[...p.children].slice(1);if(kids.length&&!p.classList.contains('div'))p.append(el('div',{class:'bh-body'},...kids));p.append(el('div',{class:'bh-f'},el('span',null,String(pg))));out.push(p)};
@@ -1449,9 +1518,22 @@ function renderReport(){
     done(p)});
   // ── 2. 2027 영업목표
   divider('2027년 영업목표');
-  {const p=slide('2. 2027년 영업목표');const PL=TT.G*0.03;
-   p.append(el('div',{class:'bh-rings'},ring('수주액',NV,[['목표 : '+E(TT.target)+'억']]),ring('매출액',OR,[['목표 : '+E(TT.G)+'억']]),ring('손익',RD,[['목표 : '+E(PL)+'억',PL<0?'neg':'']])),
-     el('div',{class:'bh-cmp'},...[['수주액',TT.ord26,TT.target],['매출액',TT.sales26,TT.G],['손익',TT.sales26-TT.cost26,PL]].map(([l,a,b])=>el('div',null,'2026 실적 '+E(a)+'억 → 2027 목표 '+E(b)+'억'+(l==='손익'?' (매출의 3%)':'')))));
+  {const p=slide('2. 2027년 영업목표');const PL=TT.G*0.03,PL26=TT.sales26-TT.cost26;
+   p.append(el('div',{class:'bh-rings sm'},ring('수주액',NV,[['목표 : '+E(TT.target)+'억']]),ring('매출액',OR,[['목표 : '+E(TT.G)+'억']]),ring('손익',RD,[['목표 : '+E(PL)+'억',PL<0?'neg':'']])));
+   // PM별 26 실적 → 27 목표
+   const t=el('table',{class:'bh-t bh-sum'});
+   const gp=()=>el('th',{class:'gap',rowspan:2});
+   t.append(el('thead',null,
+     el('tr',null,el('th',{rowspan:2,style:'width:64px'},'구분'),el('th',{rowspan:2,style:'width:104px'},'담당'),gp(),el('th',{colspan:3},'수주액'),gp(),el('th',{colspan:3},'매출액'),gp(),el('th',{colspan:3},'손익 (매출의 3%)')),
+     el('tr',null,...[0,1,2].map(()=>[el('th',null,'26년 실적'),el('th',null,'27년 목표'),el('th',{style:'width:62px'},'비중')]).flat())));
+   const tb=el('tbody');const sh=(v,T)=>T>0?Math.round(v/T*100)+'%':'-';
+   const row=(n,pm,o26,o27,s26,s27,p26,p27,tot)=>el('tr',tot?{class:'tot'}:null,el('td',{class:'c'},n),el('td',{class:'c'},pm),el('td',{class:'gap'}),
+     el('td',{class:'n'},E(o26)),el('td',{class:'n b'},E(o27)),el('td',{class:'c'},sh(o27,TT.target)),el('td',{class:'gap'}),
+     el('td',{class:'n'},E(s26)),el('td',{class:'n b'},E(s27)),el('td',{class:'c'},sh(s27,TT.G)),el('td',{class:'gap'}),
+     el('td',{class:'n'+(p26<0?' red':'')},E(p26)),el('td',{class:'n b'},E(p27)),el('td',{class:'c'},sh(p27,PL)));
+   for(const [id,n,d,g] of A)tb.append(row(n,pmOf(d)||'',g.ord26,g.target,g.sales26,g.G,g.sales26-g.cost26,g.G*0.03));
+   tb.append(row('합계','',TT.ord26,TT.target,TT.sales26,TT.G,PL26,PL,1));
+   t.append(tb);p.append(t,el('div',{class:'bh-unit'},'(단위 : 억원 · 26년 실적 = 수주 설계변경 포함 / 매출·손익 26.10 확정 + 11~12월 예정)'));
    done(p)}
   // PM별
   for(const [id,n,d,g] of A){
