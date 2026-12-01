@@ -1499,12 +1499,12 @@ function renderReport(){
     t.append(tb);return t};
   const pmOf=d=>d.pm||'';
   // ── 표지
-  {const p=el('div',{class:'rp land bh cover'});p.append(el('img',{class:'cv-logo',src:'img/logo.png',alt:''}),el('div',{class:'cv-tri'}),el('h1',null,'2026년 리뷰 및 2027년 사업계획(안)'),el('div',{class:'cv-d'},'날짜 : '+dstr));pg++;out.push(p)}
+  {const p=el('div',{class:'rp land bh cover'});p.append(el('img',{class:'cv-logo',src:'img/logo.png',alt:''}),el('div',{class:'cv-tri'}),el('h1',null,'2026년 실적 및 2027년 PM 사업목표'),el('div',{class:'cv-d'},'날짜 : '+dstr));pg++;out.push(p)}
   // ── 목차
   {const p=slide('목차');p.append(el('ol',{class:'bh-toc'},
      el('li',null,el('b',null,'1. 2026년 목표달성 현황'),el('span',null,'- 수주액, 매출액, 손익')),
      el('li',null,el('b',null,'2. 2027년 영업목표'),el('span',null,'- 각 PM 26년 리뷰 및 27년 목표 보고'),el('span',null,'- 각 PM 27년 수주 목표 현장')),
-     el('li',null,el('b',null,'3. 2027년 사업계획'),el('span',null,'- 현장 관리자(소장) 배치 계획 : 준공 · 상반기 대기 · 하반기 대기'))));done(p)}
+     el('li',null,el('b',null,'3. 2027년 소장배치 예정표'),el('span',null,'- 현장 관리자(소장) 배치 계획 : 준공 · 상반기 대기 · 하반기 대기'))));done(p)}
   // ── 간지
   const divider=t=>{const p=el('div',{class:'rp land bh div'});p.append(el('div',{class:'bh-h'},el('h1',null,''),el('img',{src:'img/logo.png',alt:''})),el('div',{class:'dv'},t));done(p)};
   divider('2026년 리뷰');
@@ -1572,7 +1572,7 @@ function renderReport(){
         t.append(tb);p.append(t);done(p)})}
   }
   // ── 3. 2027 사업계획
-  divider('2027년 사업계획');
+  divider('2027년 소장배치 예정표');
   // 3. 소장 배치 계획 — 준공 시점으로 나눔: 2026 준공 / 2027 상반기 대기 / 2027 하반기 대기
   {const sn=t=>String(t||'').replace(/\s*中\s*/g,' ').replace(/주택재개발정비사업(조합)?/g,'재개발').replace(/주택재건축정비사업(조합)?/g,'재건축').replace(/지역주택조합/g,'지주택').replace(/\(전기공사\)|신축공사|전기공사|공동주택|아파트|일반전기|공사$/g,'').replace(/\s+/g,' ').trim();
    const bn=t=>String(t||'').replace(/㈜|\(주\)|주식회사/g,'').trim();
@@ -1581,18 +1581,9 @@ function renderReport(){
    const W=[...PM.values()].map(p=>{p.xs.sort((a,b)=>a.ym-b.ym);const L=p.xs[p.xs.length-1];const o=nextOf(p.d,L);return {team:p.team,pm:p.pm,m:L.m,ends:p.xs.map(x=>({m:x.m,site:x.site.현장명})),to:o?o.현장명:'',tob:o?o.건설사:'',kind:o?o.kind:''}});
    const G3=[['2026 준공','준공 소장 (2026.11~12)',w=>w.m<'2027.01',NV],['2027 상반기','상반기 대기 소장 (2027.01~06 준공)',w=>w.m>='2027.01'&&w.m<='2027.06',N2],['2027 하반기','하반기 대기 소장 (2027.07~12 준공)',w=>w.m>='2027.07',N3]];
    const groups=G3.map(([k,t,f,c])=>[k,t,c,W.filter(f).sort((a,b)=>a.m.localeCompare(b.m)||a.team.localeCompare(b.team,'ko'))]);
-   // (1) 요약: 팀 × 구분
-   {const p=slide('3. 현장 관리자(소장) 배치 계획');
-    p.append(sub('2027.12까지 준공 현장 소장 '+W.length+'명 · 배치 '+W.filter(w=>w.to).length+'명 · 배치 필요 '+W.filter(w=>!w.to).length+'명'));
-    const t=el('table',{class:'bh-t wide'});
-    t.append(el('thead',null,el('tr',null,el('th',null,'구분'),el('th',{class:'gap'}),...groups.map(([k])=>el('th',null,k)),el('th',{class:'gap'}),el('th',null,'합계'),el('th',null,'배치 필요'))));
-    const tb=el('tbody');
-    for(const [id,n] of A){const mine=W.filter(w=>w.team===n);const cell=arr=>arr.length?arr.length+'명'+(arr.some(w=>!w.to)?' (배치 필요 '+arr.filter(w=>!w.to).length+')':''):'-';
-      tb.append(el('tr',null,el('td',{class:'c'},n),el('td',{class:'gap'}),...groups.map(([,,,arr])=>{const m=arr.filter(w=>w.team===n);return el('td',{class:'c'+(m.some(w=>!w.to)?' red':'')},cell(m))}),el('td',{class:'gap'}),el('td',{class:'c'},mine.length+'명'),el('td',{class:'c'+(mine.some(w=>!w.to)?' red':'')},mine.filter(w=>!w.to).length+'명')))}
-    tb.append(el('tr',{class:'tot'},el('td',{class:'c'},'합계'),el('td',{class:'gap'}),...groups.map(([,,,arr])=>el('td',{class:'c'},arr.length+'명')),el('td',{class:'gap'}),el('td',{class:'c'},W.length+'명'),el('td',{class:'c'},W.filter(w=>!w.to).length+'명')));
-    t.append(tb);p.append(t);done(p)}
    // (2) 공정표 — 준공 달에 「준공」, 그 다음 칸에 행선
-   {const p=slide('3. 현장 관리자(소장) 배치 계획 _ 공정표');
+   {const p=slide('3. 2027년 소장배치 예정표');
+    p.append(sub('2027.12까지 준공 현장 소장 '+W.length+'명 · 배치 '+W.filter(w=>w.to).length+'명 · 배치 필요 '+W.filter(w=>!w.to).length+'명'));
     const MS=[];for(let y=2026,m=11;y<2028;){MS.push(y+'.'+String(m).padStart(2,'0'));if(++m>12){m=1;y++}}
     const ix=m=>MS.indexOf(m);
     const VW=1043,LW=250,MW=(VW-LW-130)/14,X0=LW,HH=30,GH=17,nRow=W.length;
