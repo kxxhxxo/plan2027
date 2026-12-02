@@ -343,7 +343,7 @@ td.link:hover{background:var(--accent-soft)}
 .bh .bh-list.bh-iss td,.bh .bh-list.bh-edu td{height:auto;padding:4px 5px;font-size:11px;line-height:1.35;vertical-align:middle}
 .bh .bh-list.bh-iss td.w,.bh .bh-list.bh-iss td.nm,.bh .bh-list.bh-edu td.nm{white-space:normal;word-break:keep-all;overflow-wrap:break-word;text-align:left}
 .bh .bh-list.bh-iss,.bh .bh-list.bh-edu{table-layout:fixed;width:100%}
-.bh .bh-list.bh-edu td{height:22px}.bh .bh-list.bh-edu tr.grp td{border-top:1.5px solid #7F7F7F}.bh .bh-list.bh-edu td.muted{color:#A6A6A6;text-align:center}
+.bh .bh-list.bh-edu td{height:22px}.bh .bh-list.bh-edu tr.grp td{border-top:1.5px solid #000}.bh .bh-list.bh-edu tr.kd td{border-top:1px solid #7F7F7F}.bh .bh-list.bh-edu td[rowspan]{border-right:1px solid #D9D9D9}.bh .bh-list.bh-edu td.muted{color:#A6A6A6;text-align:center}
 .bh .bh-empty{text-align:center;color:#7F7F7F;font-size:16px;padding:120px 0}
 .bh .bh-cmp{display:flex;justify-content:space-around;margin-top:22px;font-size:14px;color:#404040}
 .bh table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed}
@@ -1652,9 +1652,12 @@ function renderReport(){
      if(i===0)p.append(sub('소장 교육 '+R.filter(x=>x.r&&x.r.구분==='소장').length+'건 · 공무 교육 '+R.filter(x=>x.r&&x.r.구분==='공무').length+'건'));
      const t=el('table',{class:'bh-list bh-edu'});
      t.append(el('thead',null,el('tr',null,el('th',{style:'width:56px'},'팀'),el('th',{style:'width:64px'},'구분'),el('th',{style:'width:64px'},'반기'),el('th',{style:'width:76px'},'예정 년-월'),el('th',null,'교육 주제'),el('th',{style:'width:170px'},'대상'),el('th',{style:'width:200px'},'비고'))));
-     const tb=el('tbody');chunk.forEach((x,j)=>{const first=x.first||j===0;const span=first?Math.min(x.span-(x.first?0:R.slice(0,i).filter(y=>y.n===x.n).length),chunk.length-j):0;
-       const tr=el('tr',x.first&&j?{class:'grp'}:null);if(first)tr.append(el('td',{rowspan:span},x.n));
-       if(x.r)tr.append(el('td',null,x.r.구분+' 교육'),el('td',null,x.r.반기),el('td',null,x.r.예정||''),el('td',{class:'nm'},x.r.주제),el('td',{class:'nm'},x.r.대상||''),el('td',{class:'nm'},x.r.비고||''));
+     const tb=el('tbody');const kd=x=>x.r?x.r.구분:'';
+     chunk.forEach((x,j)=>{const tFirst=j===0||chunk[j-1].n!==x.n, kFirst=tFirst||kd(chunk[j-1])!==kd(x);
+       const tSpan=tFirst?chunk.slice(j).findIndex(y=>y.n!==x.n):0, kSpan=kFirst?chunk.slice(j).findIndex(y=>y.n!==x.n||kd(y)!==kd(x)):0;
+       const tr=el('tr',{class:j&&tFirst?'grp':j&&kFirst?'kd':''});
+       if(tFirst)tr.append(el('td',{rowspan:tSpan<0?chunk.length-j:tSpan},x.n));
+       if(x.r){if(kFirst)tr.append(el('td',{rowspan:kSpan<0?chunk.length-j:kSpan},x.r.구분+' 교육'));tr.append(el('td',null,x.r.반기),el('td',null,x.r.예정||''),el('td',{class:'nm'},x.r.주제),el('td',{class:'nm'},x.r.대상||''),el('td',{class:'nm'},x.r.비고||''))}
        else tr.append(el('td',{colspan:6,class:'muted'},'-'));tb.append(tr)});
      t.append(tb);p.append(t);done(p)}}
   return out;
