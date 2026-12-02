@@ -340,6 +340,11 @@ td.link:hover{background:var(--accent-soft)}
 .bh .bh-t.bh-sum tr.tot td{background:#002060;color:#fff;font-weight:700}.bh .bh-t.bh-sum tr.tot td.gap{background:transparent}
 .bh .bh-t.bh-sum td.red{color:#E60013}.bh .bh-t.bh-sum tr.tot td.b{color:#fff}
 .bh .bh-unit{text-align:right;font-size:11px;color:#595959;margin-top:6px}
+.bh .bh-list.bh-iss td,.bh .bh-list.bh-edu td{height:auto;padding:4px 5px;font-size:11px;line-height:1.35;vertical-align:middle}
+.bh .bh-list.bh-iss td.w,.bh .bh-list.bh-iss td.nm,.bh .bh-list.bh-edu td.nm{white-space:normal;word-break:keep-all;overflow-wrap:break-word;text-align:left}
+.bh .bh-list.bh-iss,.bh .bh-list.bh-edu{table-layout:fixed;width:100%}
+.bh .bh-list.bh-edu td{height:22px}.bh .bh-list.bh-edu tr.grp td{border-top:1.5px solid #7F7F7F}.bh .bh-list.bh-edu td.muted{color:#A6A6A6;text-align:center}
+.bh .bh-empty{text-align:center;color:#7F7F7F;font-size:16px;padding:120px 0}
 .bh .bh-cmp{display:flex;justify-content:space-around;margin-top:22px;font-size:14px;color:#404040}
 .bh table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed}
 .bh .bh-t{border-collapse:separate;border-spacing:0 9px;margin-top:-9px}
@@ -1505,7 +1510,9 @@ function renderReport(){
   {const p=slide('목차');p.append(el('ol',{class:'bh-toc'},
      el('li',null,el('b',null,'1. 2026년 목표달성 현황'),el('span',null,'- 수주액, 매출액, 손익')),
      el('li',null,el('b',null,'2. 2027년 영업목표'),el('span',null,'- 각 PM 26년 리뷰 및 27년 목표 보고'),el('span',null,'- 각 PM 27년 수주 목표 현장')),
-     el('li',null,el('b',null,'3. 2027년 소장배치 예정표'),el('span',null,'- 현장 관리자(소장) 배치 계획 : 준공 · 상반기 대기 · 하반기 대기'))));done(p)}
+     el('li',null,el('b',null,'3. 2027년 소장배치 예정표'),el('span',null,'- 현장 관리자(소장) 배치 계획 : 준공 · 상반기 대기 · 하반기 대기')),
+     el('li',null,el('b',null,'4. 현장 이슈 · 설계변경 정산'),el('span',null,'- 팀별 요약 및 현장별 이슈 · 대응 방안')),
+     el('li',null,el('b',null,'5. 2027년 교육계획'),el('span',null,'- 팀별 소장 · 공무 교육'))));done(p)}
   // ── 간지
   const divider=t=>{const p=el('div',{class:'rp land bh div'});p.append(el('div',{class:'bh-h'},el('h1',null,''),el('img',{src:'img/logo.png',alt:''})),el('div',{class:'dv'},t));done(p)};
   divider('2026년 리뷰');
@@ -1609,6 +1616,47 @@ function renderReport(){
     const box=el('div',{class:'bh-gantt'});box.innerHTML=`<svg viewBox="0 0 ${VW} ${y+1}" width="100%" style="display:block;font-family:inherit">${P.join('')}</svg>`;
     p.append(box);done(p)}
   }
+  // ── 4. 현장 이슈 · 설계변경 정산
+  divider('현장 이슈 · 설계변경 정산');
+  {const inDC=r=>r.설변&&r.설변.계약현황&&!['당초','정산완료'].includes(r.설변.계약현황);const neg=r=>r.계약&&num(r.계약)-num(r.실행)<0;
+   const T=A.map(([id,n,d,g])=>{const ss=sites(d);return {n,pm:pmOf(d)||'',run:ss.length,iss:ss.filter(r=>(r.이슈||'').trim()).length,dc:ss.filter(inDC).length,dcAmt:ss.reduce((a,r)=>a+num((r.설변||{}).예정금액),0),neg:ss.filter(neg).length,rows:ss.filter(r=>(r.이슈||'').trim()||inDC(r)||num((r.설변||{}).예정금액))}});
+   const sum=k=>T.reduce((a,x)=>a+x[k],0);
+   {const p=slide('4. 현장 이슈 · 설계변경 정산');
+    p.append(sub('진행 현장 '+sum('run')+'곳 · 이슈 '+sum('iss')+'곳 · 설계변경 진행 '+sum('dc')+'곳 · 설변 예정금액 '+E1(sum('dcAmt'))+'억원'));
+    const t=el('table',{class:'bh-t bh-sum'});const gp=()=>el('th',{class:'gap',rowspan:2});
+    t.append(el('thead',null,el('tr',null,el('th',{rowspan:2,style:'width:70px'},'구분'),el('th',{rowspan:2,style:'width:110px'},'담당'),gp(),el('th',{colspan:2},'현장'),gp(),el('th',{colspan:2},'설계변경 · 정산'),gp(),el('th',{rowspan:2},'실행 초과 현장')),
+      el('tr',null,el('th',null,'진행 현장'),el('th',null,'이슈 현장'),el('th',null,'진행 중'),el('th',null,'예정금액 (억원)'))));
+    const tb=el('tbody');const c=(v,cls)=>el('td',{class:'c'+(cls?' '+cls:'')},v?String(v):'-');
+    const row=(x,tot)=>el('tr',tot?{class:'tot'}:null,el('td',{class:'c'},x.n),el('td',{class:'c'},x.pm),el('td',{class:'gap'}),c(x.run),c(x.iss),el('td',{class:'gap'}),c(x.dc),el('td',{class:'n'},x.dcAmt?E1(x.dcAmt):'-'),el('td',{class:'gap'}),c(x.neg,x.neg&&!tot?'red':''));
+    T.forEach(x=>tb.append(row(x)));tb.append(row({n:'합계',pm:'',run:sum('run'),iss:sum('iss'),dc:sum('dc'),dcAmt:sum('dcAmt'),neg:sum('neg')},1));
+    t.append(tb);p.append(t);done(p)}
+   // 상세: 이슈·설변이 있는 현장만, 한 장에 들어가는 만큼씩
+   const all=[];T.forEach(x=>x.rows.forEach(r=>all.push([x.n,r])));
+   const W={team:44,b:78,nm:170,dc:74,amt:58,ym:58,iss:0,act:0,hq:130};const freeW=(1043-Object.values(W).reduce((a,b)=>a+b,0))/2;
+   const lines=(t,w)=>Math.max(1,Math.ceil(String(t||'').length*11.5/Math.max(40,w-10)));
+   const hOf=([n,r])=>8+15*Math.max(lines(r.현장명,W.nm),lines(r.이슈,freeW),lines(r.대응,freeW),lines(r.본사지원,W.hq),1);
+   const pages=[];let cur=[],hh=0;for(const it of all){const h=hOf(it);if(cur.length&&hh+h>540){pages.push(cur);cur=[];hh=0}cur.push(it);hh+=h}if(cur.length)pages.push(cur);
+   pages.forEach((rows,pi)=>{const p=slide('4. 현장 이슈 · 설계변경 정산 _ 현장별'+(pages.length>1?' ('+(pi+1)+'/'+pages.length+')':''));
+     const t=el('table',{class:'bh-list bh-iss'});
+     t.append(el('thead',null,el('tr',null,el('th',{style:'width:'+W.team+'px'},'팀'),el('th',{style:'width:'+W.b+'px'},'건설사'),el('th',{style:'width:'+W.nm+'px'},'현장명'),el('th',{style:'width:'+W.dc+'px'},'설변 현황'),el('th',{style:'width:'+W.amt+'px'},'예정금액'),el('th',{style:'width:'+W.ym+'px'},'변경 예정'),el('th',null,'현장 이슈'),el('th',null,'대응 방안'),el('th',{style:'width:'+W.hq+'px'},'본사 지원 요청'))));
+     const tb=el('tbody');for(const [n,r] of rows){const o=r.설변||{};
+       tb.append(el('tr',null,el('td',null,n),el('td',null,r.건설사||''),el('td',{class:'nm'},r.현장명||''),el('td',{class:'w'},[o.계약현황,o.진행상황].filter(Boolean).join(' · ')),el('td',{class:'n'},num(o.예정금액)?E1(o.예정금액):''),el('td',null,o.예정||''),el('td',{class:'nm'},r.이슈||''),el('td',{class:'nm'},r.대응||''),el('td',{class:'nm'},[r.본사지원,r.기한?'(기한 '+r.기한+')':''].filter(Boolean).join(' '))))}
+     t.append(tb);p.append(t,el('div',{class:'bh-unit'},'(예정금액 단위 : 억원)'));done(p)});
+   if(!pages.length){const p=slide('4. 현장 이슈 · 설계변경 정산 _ 현장별');p.append(el('div',{class:'bh-empty'},'입력된 이슈 · 설계변경 현장 없음'));done(p)}}
+  // ── 5. 2027년 교육계획
+  divider('2027년 교육계획');
+  {const R=[];for(const [id,n,d] of A){const rs=(d.교육계획||[]).filter(r=>(r.주제||'').trim()).sort((a,b)=>(a.구분==='소장'?0:1)-(b.구분==='소장'?0:1)||(a.반기==='상반기'?0:1)-(b.반기==='상반기'?0:1)||String(a.예정||'').localeCompare(String(b.예정||'')));
+     if(rs.length)rs.forEach((r,i)=>R.push({n,first:i===0,span:rs.length,r}));else R.push({n,first:true,span:1,r:null})}
+   const per=22;for(let i=0;i<R.length;i+=per){const chunk=R.slice(i,i+per);
+     const p=slide('5. 2027년 교육계획'+(R.length>per?' ('+(i/per+1)+'/'+Math.ceil(R.length/per)+')':''));
+     if(i===0)p.append(sub('소장 교육 '+R.filter(x=>x.r&&x.r.구분==='소장').length+'건 · 공무 교육 '+R.filter(x=>x.r&&x.r.구분==='공무').length+'건'));
+     const t=el('table',{class:'bh-list bh-edu'});
+     t.append(el('thead',null,el('tr',null,el('th',{style:'width:56px'},'팀'),el('th',{style:'width:64px'},'구분'),el('th',{style:'width:64px'},'반기'),el('th',{style:'width:76px'},'예정 년-월'),el('th',null,'교육 주제'),el('th',{style:'width:170px'},'대상'),el('th',{style:'width:200px'},'비고'))));
+     const tb=el('tbody');chunk.forEach((x,j)=>{const first=x.first||j===0;const span=first?Math.min(x.span-(x.first?0:R.slice(0,i).filter(y=>y.n===x.n).length),chunk.length-j):0;
+       const tr=el('tr',x.first&&j?{class:'grp'}:null);if(first)tr.append(el('td',{rowspan:span},x.n));
+       if(x.r)tr.append(el('td',null,x.r.구분+' 교육'),el('td',null,x.r.반기),el('td',null,x.r.예정||''),el('td',{class:'nm'},x.r.주제),el('td',{class:'nm'},x.r.대상||''),el('td',{class:'nm'},x.r.비고||''));
+       else tr.append(el('td',{colspan:6,class:'muted'},'-'));tb.append(tr)});
+     t.append(tb);p.append(t);done(p)}}
   return out;
   function sites_(d){return [...salesRows(d)].filter(r=>!r.fixed)}
   function barTrio(g){const v=[g.target,g.G,g.G*0.03],cols=[NV,N2,N3],lab=['수주','매출','이익'];const W=300,H=230,base=200,mx=Math.max(1,...v.map(x=>Math.abs(x)));
